@@ -13,7 +13,7 @@ jobs:
     name: Shellcheck
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run ShellCheck
         uses: ludeeus/action-shellcheck@master
         with:
@@ -26,7 +26,7 @@ jobs:
     name: Run setup.sh on Ubuntu
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run setup.sh
         run: |
           echo $SHELL
@@ -37,7 +37,7 @@ jobs:
     name: Run setup.sh with Bash on MacOS 15 Sequoia
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run setup.sh with bash
         shell: bash
         run: |
@@ -49,7 +49,7 @@ jobs:
     name: Run setup.sh with Zsh on MacOS 15 Sequoia
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run setup.sh with zsh
         # ref. https://zenn.dev/shundeveloper/articles/2fdf4bf627072f
         shell: zsh {0}
@@ -61,7 +61,7 @@ jobs:
     name: Run sheldon with Zsh on MacOS 15 Sequoia
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch sheldon then run
         shell: zsh {0}
         env:
@@ -80,13 +80,15 @@ jobs:
     name: Lint Vim Scripts
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
           python-version: '3.x'
+      # TODO: Migrate from vim-vint to an actively maintained alternative or fork.
+      # setuptools 82+ removed pkg_resources, which vim-vint still requires.
       - name: Upgrade pip and install build tools
-        run: python -m pip install --upgrade pip setuptools wheel
+        run: python -m pip install --upgrade pip "setuptools<82" wheel
       - name: Install vint
         run: pip install vim-vint
       - name: Run vint
