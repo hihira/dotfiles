@@ -14,14 +14,13 @@ call plug#end()
 set fileencoding=utf8
 set fileencodings=ucs-bom,utf8,euc-jp
 
-"set softtabstop=2
+" この設定は default で ftplugin での override を想定
+setglobal shiftwidth=2 tabstop=2 softtabstop=2 expandtab list wrap foldmethod=syntax
 
 "set number
 "set smartindent
-set list
 set ignorecase
 set hlsearch
-set wrap
 
 "最下ウィンドウにいつステータス行が表示されるかを設定する
 "  0: 全く表示しない
