@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Launch Neovim with config, data, state (swap/shada/undo), and cache isolated
+# under ~/.local/opt/nvim-isolated/.
+
+set -euo pipefail
+
+if ! command -v nvim >/dev/null 2>&1; then
+  echo "error: nvim not found in PATH" >&2
+  exit 1
+fi
+
+NVIM_ISOLATED_ROOT="${HOME}/.local/opt/nvim-isolated"
+
+export XDG_CONFIG_HOME="${NVIM_ISOLATED_ROOT}/config"
+export XDG_DATA_HOME="${NVIM_ISOLATED_ROOT}/data"
+export XDG_STATE_HOME="${NVIM_ISOLATED_ROOT}/state"
+export XDG_CACHE_HOME="${NVIM_ISOLATED_ROOT}/cache"
+
+exec nvim "$@"

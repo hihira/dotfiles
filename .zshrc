@@ -55,3 +55,8 @@ then
     --header 'Press CTRL-Y to copy command into clipboard. Press CTRL-F/B to move cursor page-down/up.'"
 fi
 ### END
+
+### nvim-isolated (temporary: launch isolated Neovim via `nvim`)
+if command -v nvim >/dev/null 2>&1 && [ -x "${HOME}/git/dotfiles/bin/nvim-isolated" ]; then
+  alias nvim="${HOME}/git/dotfiles/bin/nvim-isolated"
+fi

@@ -33,6 +33,17 @@ cd ~/git/dotfiles
 
 - Vim を起動し、`:PlugInstall` を実行してプラグインをインストールします。
 
+### 分離セットアップ（Neovim）
+
+> **Policy:** `setup.sh` の肥大化を避けるため、新規ツールや分離環境は `setup.sh` に追加せず、専用スクリプトに分離します。
+
+Neovim は Vim と完全に分離（設定・データ・`swap`/`shada`/`undo`・キャッシュを `~/.local/opt/nvim-isolated/` 配下に隔離）して管理します。
+
+```bash
+./setup-nvim-isolated.sh
+./bin/nvim-isolated
+```
+
 ## 主な構成
 
 個別ファイルの追加・移動は変わりやすいため、ここではカテゴリごとの大まかな配置方針を示します。正確な対象は [setup.sh](setup.sh) を参照してください。
@@ -46,6 +57,12 @@ cd ~/git/dotfiles
 | Vim | `~/`, `~/.vim/` | `.vimrc`, `.vimrc.bundle`, `.vim/`（`filetype.vim`, `ftplugin/`, `after/ftplugin/` など） |
 | Git / SSH | `~/`, `~/.ssh/` | `.gitconfig`, `.ssh/config` |
 | 補助スクリプト | `~/bin/` | `bin/` の一部スクリプト |
+
+### 専用セットアップスクリプトで管理するカテゴリ
+
+| カテゴリ | スクリプト | 配置先 | 内容 |
+| --- | --- | --- | --- |
+| Neovim（分離環境） | [setup-nvim-isolated.sh](setup-nvim-isolated.sh) | `~/.local/opt/nvim-isolated/config/nvim` | `nvim/`（Lua 設定）、起動ラッパーは [bin/nvim-isolated](bin/nvim-isolated) |
 
 ### セットアップ対象外
 

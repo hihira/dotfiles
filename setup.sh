@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Policy: Keep new tools separated in dedicated setup scripts (e.g., setup-nvim-isolated.sh).
 
 type git || exit 1
 

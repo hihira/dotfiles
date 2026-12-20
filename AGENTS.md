@@ -11,7 +11,8 @@
 ## 構成・CI 参照
 
 - 主な構成とセットアップ対象の対応は [README.md](README.md) および [setup.sh](setup.sh) を参照する。
-- `setup.sh` が現行のセットアップスクリプト（CI 対象）、`auto_make_ln.sh` は旧スクリプト（CI 対象外）。
+- **セットアップ分離ポリシー:** `setup.sh` を肥大化させないため、新規ツールや分離環境（例: Neovim）は専用スクリプト（例: `setup-nvim-isolated.sh`）に分離する。
+- `setup.sh` が現行の基本セットアップスクリプト（CI 対象）、`auto_make_ln.sh` は旧スクリプト（CI 対象外）。
 - CI 定義は `.github/workflows/main.yml`（ShellCheck、Ubuntu/macOS での `setup.sh`、Sheldon、`vint`）。
 
 ## 編集ルール
@@ -24,18 +25,25 @@
 
 ### セットアップ・マルチ OS 互換性
 
-- 新規設定ファイルの追加・移動・削除時は、`setup.sh` の symlink 対象と `.github/workflows/main.yml` の更新要否を確認する。
-- `setup.sh` はホームディレクトリへ symlink を張るため、ローカル環境でそのまま実行しない。
+- 新規設定ファイルの追加・移動・削除時は、`setup.sh`（または専用セットアップスクリプト）の対象と `.github/workflows/main.yml` の更新要否を確認する。
+- `setup.sh` は既存対象のまま維持し、新規ツールの追加時は専用スクリプトへ分離する。
+- `setup.sh` / `setup-nvim-isolated.sh` はホームディレクトリ配下へ symlink を張るため、ローカル環境でそのまま実行しない。
 - OS 固有のパスやコマンド（`uname` 分岐、`pbcopy`、Homebrew、`coreutils` など）を扱う際は macOS / Linux 差異を意識する。
 - `auto_make_ln.sh` はレガシーなため、明示的な依頼がない限り変更しない。
 
-### Vim 設定
+### Vim / Neovim 設定
 
-- 共通の既定値は `.vimrc` の `setglobal`（既定: `shiftwidth=2 tabstop=2 softtabstop=2 expandtab`）で管理する。
-- ファイルタイプ固有の上書きは `setlocal` で記述する。新規追加は `.vim/after/ftplugin/<ft>.vim` を優先する。
-- マルチバイト文字を含む Vim スクリプトには `scriptencoding utf-8` を記載する。
-- `vint` の規約に従う。やむを得ず抑制する場合は `.vimrc` と同様に `vint: -<Rule>` / `vint: +<Rule>` と理由・参照リンクのコメントを付ける。
-- `.vimrc.bundle` はシングルクォートを使用する。
+- **Vim:**
+  - 共通の既定値は `.vimrc` の `setglobal`（既定: `shiftwidth=2 tabstop=2 softtabstop=2 expandtab`）で管理する。
+  - ファイルタイプ固有の上書きは `setlocal` で記述する。新規追加は `.vim/after/ftplugin/<ft>.vim` を優先する。
+  - マルチバイト文字を含む Vim スクリプトには `scriptencoding utf-8` を記載する。
+  - `vint` の規約に従う。やむを得ず抑制する場合は `.vimrc` と同様に `vint: -<Rule>` / `vint: +<Rule>` と理由・参照リンクのコメントを付ける。
+  - `.vimrc.bundle` はシングルクォートを使用する。
+- **Neovim（`nvim/`）:**
+  - Vim とは設定・データ・状態ファイル（`swap`/`shada`/`undo`）・キャッシュを完全に分離し、`~/.local/opt/nvim-isolated/` 配下で運用する（`bin/nvim-isolated` 経由で `XDG_*_HOME` を切り替える）。
+  - 共通オプションは `nvim/lua/config/options.lua`（`vim.opt`）、ファイルタイプ固有の上書きは `nvim/after/ftplugin/<ft>.lua`（`vim.opt_local`）で管理する。
+  - デフォルトと同一の設定は記載せず、差分（override）のみを記述する（`options.lua` は Neovim 既定からの差分、`after/ftplugin/` は `options.lua` 既定からの差分）。
+  - 外部コマンド依存の autocmd は `vim.fn.executable('<cmd>') == 1` でガードする。
 
 ### シェル設定・スクリプト
 
