@@ -17,6 +17,7 @@ jobs:
       - name: Run ShellCheck
         uses: ludeeus/action-shellcheck@master
         with:
+          additional_files: bin/nvim-isolated
           ignore_names: >-
             .bashrc
             .bash_profile

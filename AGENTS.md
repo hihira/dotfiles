@@ -13,7 +13,7 @@
 - 主な構成とセットアップ対象の対応は [README.md](README.md) および [setup.sh](setup.sh) を参照する。
 - **セットアップ分離ポリシー:** `setup.sh` を肥大化させないため、新規ツールや分離環境（例: Neovim）は専用スクリプト（例: `setup-nvim-isolated.sh`）に分離する。
 - `setup.sh` が現行の基本セットアップスクリプト（CI 対象）、`auto_make_ln.sh` は旧スクリプト（CI 対象外）。
-- CI 定義は `.github/workflows/main.yml`（ShellCheck、Ubuntu/macOS での `setup.sh`、Sheldon、`vint`）。
+- CI 定義は `.github/workflows/main.yml`（ShellCheck、Ubuntu/macOS での `setup.sh`、Sheldon、`vint`）および `.github/workflows/nvim.yml`（Ubuntu/macOS での `setup-nvim-isolated.sh` 冪等性確認と `bin/nvim-isolated` ヘッドレス起動スモークテスト）。
 
 ## 編集ルール
 

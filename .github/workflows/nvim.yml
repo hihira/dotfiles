@@ -1,0 +1,122 @@
+name: Neovim isolated setup and smoke test
+on:
+  workflow_dispatch:
+  push:
+    branches: [ master ]
+    paths:
+      - 'nvim/**'
+      - 'setup-nvim-isolated.sh'
+      - 'bin/nvim-isolated'
+      - '.github/workflows/nvim.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'nvim/**'
+      - 'setup-nvim-isolated.sh'
+      - 'bin/nvim-isolated'
+      - '.github/workflows/nvim.yml'
+  schedule:
+    - cron: '12 3 * * 5'
+
+jobs:
+  test-nvim-isolated:
+    name: Test isolated Neovim (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, macos-15 ]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Neovim
+        shell: bash
+        run: |
+          set -euo pipefail
+          os="$(uname -s)"
+          arch="$(uname -m)"
+          case "${os}-${arch}" in
+            Linux-x86_64)  asset="nvim-linux-x86_64" ;;
+            Linux-aarch64) asset="nvim-linux-arm64" ;;
+            Darwin-arm64)  asset="nvim-macos-arm64" ;;
+            Darwin-x86_64) asset="nvim-macos-x86_64" ;;
+            *)
+              echo "Unsupported platform: ${os}-${arch}" >&2
+              exit 1
+              ;;
+          esac
+          curl -fsSL "https://github.com/neovim/neovim/releases/latest/download/${asset}.tar.gz" -o "/tmp/${asset}.tar.gz"
+          tar -xzf "/tmp/${asset}.tar.gz" -C /tmp
+          echo "/tmp/${asset}/bin" >> "${GITHUB_PATH}"
+
+      - name: Run setup-nvim-isolated.sh and verify idempotency
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./setup-nvim-isolated.sh
+          second_output="$(./setup-nvim-isolated.sh)"
+          echo "${second_output}"
+          echo "${second_output}" | grep -q "already linked:"
+
+          root="${HOME}/.local/opt/nvim-isolated"
+          for dir in config data state cache; do
+            test -d "${root}/${dir}"
+          done
+          test -L "${root}/config/nvim"
+          test "$(readlink "${root}/config/nvim")" = "$(pwd)/nvim"
+
+      - name: Smoke-test Neovim via bin/nvim-isolated
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./bin/nvim-isolated --version
+          cat <<'EOF' > /tmp/nvim-smoke-test.lua
+          local ok, err = pcall(function()
+            local root = vim.env.HOME .. '/.local/opt/nvim-isolated/'
+            for _, kind in ipairs({ 'config', 'data', 'state', 'cache' }) do
+              local p = vim.fn.stdpath(kind)
+              assert(vim.startswith(p, root), kind .. ' not isolated: ' .. p)
+            end
+
+            assert(vim.opt.shiftwidth:get() == 2, 'default shiftwidth')
+            assert(vim.opt.softtabstop:get() == 2, 'default softtabstop')
+            assert(vim.opt.expandtab:get() == true, 'default expandtab')
+            assert(vim.opt.list:get() == true, 'default list')
+            assert(vim.opt.foldmethod:get() == 'syntax', 'default foldmethod')
+            assert(vim.opt.ignorecase:get() == true, 'default ignorecase')
+            assert(vim.opt.undofile:get() == true, 'default undofile')
+
+            assert(vim.filetype.match({ filename = 'foo.tpl' }) == 'php', 'tpl filetype')
+            assert(vim.filetype.match({ filename = 'bar.phtml' }) == 'php', 'phtml filetype')
+            assert(vim.filetype.match({ filename = 'baz.sm' }) == 'sm', 'sm filetype')
+            assert(vim.filetype.match({ filename = 'a.json' }) == 'json', 'json filetype')
+
+            local cases = {
+              { ft = 'javascript', sw = 2, sts = 2, et = true,  fm = 'syntax' },
+              { ft = 'markdown',   sw = 4, sts = 4, et = true,  fm = 'expr' },
+              { ft = 'php',        sw = 4, sts = 4, et = true,  fm = 'syntax' },
+              { ft = 'qf',         sw = 2, sts = 2, et = true,  fm = 'syntax' },
+              { ft = 'sm',         sw = 2, sts = 2, et = true,  fm = 'syntax' },
+              { ft = 'xml',        sw = 2, sts = 2, et = true,  fm = 'syntax' },
+              { ft = 'yaml',       sw = 4, sts = 4, et = true,  fm = 'indent' },
+              { ft = 'go',         sw = 8, sts = 8, et = false, fm = 'expr' },
+            }
+            for _, c in ipairs(cases) do
+              vim.cmd('enew')
+              vim.bo.filetype = c.ft
+              assert(vim.bo.shiftwidth == c.sw, c.ft .. ' sw=' .. vim.bo.shiftwidth)
+              assert(vim.bo.softtabstop == c.sts, c.ft .. ' sts=' .. vim.bo.softtabstop)
+              assert(vim.bo.expandtab == c.et, c.ft .. ' et=' .. tostring(vim.bo.expandtab))
+              assert(vim.wo.foldmethod == c.fm, c.ft .. ' fm=' .. vim.wo.foldmethod)
+            end
+
+            assert(type(_G.GoFoldExpr(1)) == 'string', 'GoFoldExpr')
+            assert(type(_G.MarkdownFold(1)) == 'string', 'MarkdownFold')
+            print('nvim-isolated smoke test: OK')
+          end)
+          if not ok then
+            vim.api.nvim_err_writeln(tostring(err))
+            vim.cmd('cquit 1')
+          end
+          EOF
+          ./bin/nvim-isolated --headless "+luafile /tmp/nvim-smoke-test.lua" +qa

@@ -78,6 +78,11 @@ Neovim は Vim と完全に分離（設定・データ・`swap`/`shada`/`undo`�
 - macOS 15（Zsh）での `sheldon` 読み込み確認
 - `vint` による Vim スクリプトの lint
 
+[.github/workflows/nvim.yml](.github/workflows/nvim.yml) では Neovim 関連ファイル変更時などに以下を検証しています。
+
+- Ubuntu および macOS 15 での `setup-nvim-isolated.sh` 実行・冪等性確認
+- `bin/nvim-isolated` 経由のヘッドレス起動スモークテスト（隔離パス・filetype・主要オプション）
+
 > **Policy:** ローカル環境を clean に維持するため、`ShellCheck` と `vint` はローカルに導入せず、CI でのみ実施します。
 
 `sheldon/plugins.toml` を変更した場合、Zsh / Sheldon 環境ではローカルで以下を確認できます。
